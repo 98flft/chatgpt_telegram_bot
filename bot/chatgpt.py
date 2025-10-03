@@ -1,7 +1,7 @@
 import config
 
-import openai
-openai.api_key = config.openai_api_key
+from openai import OpenAI
+client = OpenAI(api_key=config.openai_api_key)
 
 
 CHAT_MODES = {
@@ -38,21 +38,21 @@ class ChatGPT:
         while answer is None:
             prompt = self._generate_prompt(message, dialog_messages, chat_mode)
             try:
-                r = openai.Completion.create(
-                    engine="text-davinci-003",
-                    prompt=prompt,
+                r = client.chat.completions.create(
+                    model="gpt-3.5-turbo",
+                    messages=[{"role": "user", "content": prompt}],
                     temperature=0.7,
                     max_tokens=1000,
                     top_p=1,
                     frequency_penalty=0,
                     presence_penalty=0,
                 )
-                answer = r.choices[0].text
+                answer = r.choices[0].message.content
                 answer = self._postprocess_answer(answer)
 
                 n_used_tokens = r.usage.total_tokens
 
-            except openai.error.InvalidRequestError as e:  # too many tokens
+            except Exception as e:  # too many tokens or other errors
                 if len(dialog_messages) == 0:
                     raise ValueError("Dialog messages is reduced to zero, but still has too many tokens to make completion") from e
 
